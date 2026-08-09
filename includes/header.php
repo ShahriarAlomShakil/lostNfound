@@ -6,6 +6,17 @@
 // A page may optionally set $page_title before including this file.
 
 $page_title = $page_title ?? 'Home';
+
+// Active nav-link detection, compared against the app-relative script path
+// (e.g. "/items/browse.php") so root index.php never collides with admin/index.php.
+$app_root_path  = parse_url(BASE_URL, PHP_URL_PATH) ?: '';
+$relative_path  = substr($_SERVER['SCRIPT_NAME'], strlen($app_root_path));
+$current_type   = $_GET['type'] ?? null;
+
+function nav_active($rel, $condition = true) {
+    global $relative_path;
+    return ($relative_path === $rel && $condition) ? ' class="active"' : '';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -24,14 +35,14 @@ $page_title = $page_title ?? 'Home';
         <button type="button" class="navbar-toggle" aria-label="Toggle navigation" onclick="document.querySelector('.navbar-links').classList.toggle('open')">&#9776;</button>
 
         <ul class="navbar-links">
-            <li><a href="<?= e(BASE_URL) ?>/index.php">Home</a></li>
-            <li><a href="<?= e(BASE_URL) ?>/items/browse.php">Browse</a></li>
-            <li><a href="<?= e(BASE_URL) ?>/items/report.php?type=lost">Report Lost</a></li>
-            <li><a href="<?= e(BASE_URL) ?>/items/report.php?type=found">Report Found</a></li>
+            <li><a<?= nav_active('/index.php') ?> href="<?= e(BASE_URL) ?>/index.php">Home</a></li>
+            <li><a<?= nav_active('/items/browse.php') ?> href="<?= e(BASE_URL) ?>/items/browse.php">Browse</a></li>
+            <li><a<?= nav_active('/items/report.php', $current_type !== 'found') ?> href="<?= e(BASE_URL) ?>/items/report.php?type=lost">Report Lost</a></li>
+            <li><a<?= nav_active('/items/report.php', $current_type === 'found') ?> href="<?= e(BASE_URL) ?>/items/report.php?type=found">Report Found</a></li>
             <?php if (is_logged_in()): ?>
-                <li><a href="<?= e(BASE_URL) ?>/dashboard.php">Dashboard</a></li>
+                <li><a<?= nav_active('/dashboard.php') ?> href="<?= e(BASE_URL) ?>/dashboard.php">Dashboard</a></li>
                 <?php if (is_admin()): ?>
-                    <li><a href="<?= e(BASE_URL) ?>/admin/index.php">Admin</a></li>
+                    <li><a<?= strpos($relative_path, '/admin/') === 0 ? ' class="active"' : '' ?> href="<?= e(BASE_URL) ?>/admin/index.php">Admin</a></li>
                 <?php endif; ?>
                 <li>
                     <form class="navbar-logout" action="<?= e(BASE_URL) ?>/auth/logout.php" method="post">
@@ -40,8 +51,8 @@ $page_title = $page_title ?? 'Home';
                     </form>
                 </li>
             <?php else: ?>
-                <li><a href="<?= e(BASE_URL) ?>/auth/login.php">Login</a></li>
-                <li><a href="<?= e(BASE_URL) ?>/auth/register.php">Register</a></li>
+                <li><a<?= nav_active('/auth/login.php') ?> href="<?= e(BASE_URL) ?>/auth/login.php">Login</a></li>
+                <li><a<?= nav_active('/auth/register.php') ?> href="<?= e(BASE_URL) ?>/auth/register.php">Register</a></li>
             <?php endif; ?>
         </ul>
     </nav>
